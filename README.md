@@ -1,105 +1,65 @@
-# mcp/
+# travel.art MCP
 
-Model Context Protocol server for travel.art. Live at **https://mcp.travel.art/**.
+Model Context Protocol server for [travel.art](https://travel.art/) — verified art-travel data for AI agents.
+Live at **https://mcp.travel.art/** (Streamable HTTP, request/response). Public, read-only, no sign-up.
 
-## What it does
+Since v2.0.0 the server reads travel.art's live database, so answers are as current as the site:
+every result carries a `guideUrl` to cite and a `lastVerified` date for the facts.
 
-Exposes travel.art's art-tourism data to AI agents over the Model Context Protocol (Streamable HTTP transport, request/response mode).
+## Tools
 
-Three tools as of v1:
+| Tool | What it answers |
+|---|---|
+| `find_art_events` | Biennales, art fairs, festivals and major exhibitions: dates, city, venues, ticket prices by tier, status (scheduled / postponed / cancelled). Filters: text, city, country, type, date range. Ended events are left out unless asked for. |
+| `get_event` | Everything for one event: every venue with address and coordinates, prices with conditions, day-by-day hours, highlights, FAQ, other events in the city at the same time, nearby places to eat and stay. |
+| `find_museum_guide` | Museum visitor guides (Louvre, Vatican Museums, Uffizi, British Museum, Prado, Met, MoMA…): prices, booking advice, hours, closed days, entrance, essential works in viewing order. |
+| `check_museum_day` | Is the museum open on a date, the hours, which rooms are closed — and, for room-by-room routes (British Museum), the status of every stop on that date and the looking time left. |
+| `find_layover_itinerary` | Art trips for a 3–6 hour connection from hub airports: transfer time and fare, minimum layover, what to see, days to avoid. |
+| `find_places` | Where to eat, stay, and what else is near a museum, fair or city guide — address, coordinates, an editor's note, directions link. travel.art partner links are marked `sponsored: true`. |
+| `get_city_itinerary` | A 2–3 day art itinerary for a city, its museum routes, events on your dates, and cities within reach by train or car. |
+| `recommend_art_trip` | A trip plan for a city from published guides only: events on the dates, museums, itinerary, layovers, nearby cities. |
 
-- **`find_art_events`** — biennales, art fairs, festivals with dates, venues, ticket info, summaries, links to full guides
-- **`find_museum_guide`** — major museums (Louvre, Vatican, Uffizi) with 2026 ticket info, opening hours, essential works
-- **`recommend_art_trip`** — city-based itinerary using only published travel.art content
+## Connect
 
-Catalogue v1.6.0: 23 events + 12 museums + 6 layover itineraries (synced from the published calendar and cornerstone articles; event facts re-verified 2026-09-14).
-
-## Stack
-
-```
-mcp/
-  src/
-    index.ts        # Worker entry, MCP HTTP protocol (JSON-RPC 2.0)
-    tools.ts        # Tool definitions + handlers
-    data.ts         # Static dataset (typed)
-  scripts/          # (Future) sync from content/<slug>/index.md frontmatter
-  data/             # (Future) sync output
-  package.json
-  wrangler.toml
-  tsconfig.json
-```
-
-- **Runtime:** Cloudflare Workers, free tier (100k requests/day)
-- **Language:** TypeScript
-- **Transport:** MCP Streamable HTTP (request/response, no SSE — single-shot tool calls)
-- **Protocol version:** `2025-03-26`
-- **Auth:** None (public read-only)
-
-## Use it
-
-### Health check
-
-```bash
-curl https://mcp.travel.art/health
-```
-
-### Initialize handshake
-
-```bash
-curl -X POST https://mcp.travel.art/ \
-  -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"my-client","version":"0.1"}}}'
-```
-
-### List tools
-
-```bash
-curl -X POST https://mcp.travel.art/ \
-  -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
-```
-
-### Call a tool
-
-```bash
-curl -X POST https://mcp.travel.art/ \
-  -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_art_events","arguments":{"country":"IT"}}}'
-```
-
-### Claude Desktop config
-
-Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS):
+**Remote (recommended)** — any client that supports Streamable HTTP:
 
 ```json
 {
   "mcpServers": {
-    "travel-art": {
-      "url": "https://mcp.travel.art/"
-    }
+    "travel-art": { "url": "https://mcp.travel.art/" }
   }
 }
 ```
 
-## Deploy
+**Local stdio** — for clients that only run local servers. `src/stdio.mjs` is a zero-dependency bridge
+(Node 20+): it forwards each JSON-RPC message to https://mcp.travel.art/ and prints the reply.
 
-```bash
-cd mcp
-npm install
-npx wrangler deploy
+```json
+{
+  "mcpServers": {
+    "travel-art": { "command": "npx", "args": ["-y", "github:alexzavialov/travel-art-mcp"] }
+  }
+}
 ```
 
-(Requires `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` in env or wrangler login.)
+or from a clone: `node src/stdio.mjs` (override the endpoint with `MCP_URL`).
 
-The Worker is bound to the `mcp.travel.art` custom domain via Cloudflare API (one-time setup; see DECISIONS.md 2026-05-08).
+## Try it
 
-## Future (v2 backlog)
+```bash
+curl https://mcp.travel.art/health
 
-- **Build-time data extraction** — replace hand-curated `data.ts` with a sync script that reads `content/<slug>/index.md` frontmatter (events from `Event`-typed schema, museums from `Place`-typed schema). New cornerstones flow into MCP automatically.
-- **More tools** — `find_artist_residencies`, `find_collateral_events`, `today_in_art_tourism` (calendar of what's open today across our catalogue).
-- **Authentication tier** — currently public read-only. If commercial clients want high-volume programmatic access, add API-key tier under `Account API Tokens`.
-- **Streaming responses** — for long itinerary recommendations, switch to SSE.
-- **Rate limiting** — per-IP throttle (currently relies on Cloudflare's own DDoS protection).
-- **Schema versioning** — `mcp.travel.art/v1`, `/v2` URL versioning when we break compatibility.
+curl -X POST https://mcp.travel.art/ -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"check_museum_day","arguments":{"museum":"British Museum","date":"2027-01-16"}}}'
+```
 
-See [.claude/agents/mcp-architect.md](../.claude/agents/mcp-architect.md) for the full agent operating spec.
+## Notes
+
+- Protocol versions `2025-06-18`, `2025-03-26`, `2024-11-05`. No SSE stream: `GET` with `Accept: text/event-stream` returns 405.
+- v1 tool names, arguments and response fields are kept; v2 adds `get_event`, `check_museum_day`, `find_places`, `get_city_itinerary`.
+- The server code lives with the travel.art site; this repository holds the registry manifest (`server.json`) and the stdio bridge.
+- Listed in the official MCP Registry as `art.travel/mcp`.
+
+## Contact
+
+[mcp@travel.art](mailto:mcp@travel.art) · License: MIT

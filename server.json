@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "art.travel/mcp",
   "title": "travel.art",
-  "description": "Art-tourism data for AI agents: biennales, art fairs, museums, layover itineraries with 2026 facts.",
-  "version": "1.6.0",
+  "description": "Verified art-travel data: art events, museum hours and room status by date, layovers, itineraries.",
+  "version": "2.0.0",
   "websiteUrl": "https://travel.art/",
   "repository": {
     "url": "https://github.com/alexzavialov/travel-art-mcp",
@@ -13,13 +13,17 @@
     {
       "src": "https://travel.art/logo-mark.png",
       "mimeType": "image/png",
-      "sizes": ["512x512"],
+      "sizes": [
+        "512x512"
+      ],
       "theme": "dark"
     },
     {
       "src": "https://travel.art/favicon.svg",
       "mimeType": "image/svg+xml",
-      "sizes": ["any"]
+      "sizes": [
+        "any"
+      ]
     }
   ],
   "remotes": [

@@ -1,7 +1,7 @@
 {
   "name": "travel-art-mcp",
-  "version": "1.6.0",
-  "description": "Model Context Protocol server for travel.art — art-tourism data for AI agents.",
+  "version": "2.0.0",
+  "description": "Model Context Protocol server for travel.art — verified art-travel data for AI agents: art events, museum guides with day-by-day room status, layover art trips, city itineraries.",
   "homepage": "https://mcp.travel.art/",
   "repository": {
     "type": "git",
@@ -12,32 +12,27 @@
   "engines": {
     "node": ">=20"
   },
-  "main": "src/stdio.ts",
-  "scripts": {
-    "deploy": "wrangler deploy",
-    "dev": "wrangler dev",
-    "tail": "wrangler tail",
-    "start": "tsx src/stdio.ts",
-    "mcp": "tsx src/stdio.ts"
+  "main": "src/stdio.mjs",
+  "bin": {
+    "travel-art-mcp": "src/stdio.mjs"
   },
-  "devDependencies": {
-    "@cloudflare/workers-types": "^4.20240909.0",
-    "typescript": "^5.4.0",
-    "wrangler": "^4.90.0"
+  "files": [
+    "src/stdio.mjs"
+  ],
+  "scripts": {
+    "start": "node src/stdio.mjs",
+    "mcp": "node src/stdio.mjs"
   },
   "keywords": [
     "mcp",
     "model-context-protocol",
     "mcp-server",
-    "cloudflare-workers",
     "travel",
     "tourism",
     "art",
     "museums",
-    "biennale"
-  ],
-  "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "tsx": "^4.19.0"
-  }
+    "art-fairs",
+    "biennale",
+    "itinerary"
+  ]
 }

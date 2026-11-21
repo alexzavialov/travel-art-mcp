@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: '17 6 * * 1' # weekly: the hosted endpoint still answers through the bridge
 
 jobs:
   verify:
@@ -16,53 +18,41 @@ jobs:
         with:
           node-version: '20'
 
-      # 1. Types. Needs devDependencies.
-      - name: Install (full)
-        run: npm ci
-      - name: Typecheck
-        run: npx tsc --noEmit
-
-      # 2. Smoke-test the stdio entrypoint the way Glama's evaluation harness does:
-      #    a production-only install, then a real JSON-RPC round trip. This is the
-      #    step that matters — on 2026-09-14 a sync overwrote package.json with the
-      #    Cloudflare Worker version, silently removing "type": "module", the tsx and
-      #    SDK dependencies and the start script. Everything still looked fine on
-      #    GitHub; the server simply stopped being runnable. A production install plus
-      #    one round trip catches that in a minute.
+      # Production-only install, the way Glama's evaluation harness runs it.
       - name: Install (production only)
-        run: rm -rf node_modules && npm ci --omit=dev
+        run: npm ci --omit=dev
 
-      - name: Smoke-test stdio server
+      # One real JSON-RPC round trip through the stdio bridge to https://mcp.travel.art/.
+      - name: Smoke-test stdio bridge
         run: |
           set -euo pipefail
-          printf '%s\n%s\n' \
+          printf '%s\n%s\n%s\n%s\n' \
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
             '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
-            | timeout 60 npm start --silent > out.jsonl
+            '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_art_events","arguments":{"limit":3}}}' \
+            | timeout 90 npm start --silent > out.jsonl
 
           node -e '
             const fs = require("fs");
-            const pkg = require("./package.json");
-            const lines = fs.readFileSync("out.jsonl", "utf8")
-              .split("\n").filter(l => l.trim().startsWith("{"));
-            const msgs = lines.map(l => JSON.parse(l));
+            const msgs = fs.readFileSync("out.jsonl", "utf8").split("\n").filter((l) => l.trim().startsWith("{")).map((l) => JSON.parse(l));
 
-            const init = msgs.find(m => m.id === 1);
-            if (!init || !init.result) throw new Error("no initialize response");
-            const version = init.result.serverInfo.version;
-            if (version !== pkg.version) {
-              throw new Error(`serverInfo.version ${version} != package.json ${pkg.version}`);
-            }
+            const init = msgs.find((m) => m.id === 1);
+            if (!init || !init.result || init.result.serverInfo.name !== "travel.art") throw new Error("no initialize response from travel.art");
 
-            const list = msgs.find(m => m.id === 2);
-            const tools = list && list.result && list.result.tools;
-            if (!Array.isArray(tools) || tools.length === 0) {
-              throw new Error("tools/list returned nothing — Glama would score this unrunnable");
-            }
-            for (const t of tools) {
-              if (!t.name || !t.description || !t.inputSchema) {
-                throw new Error(`tool ${t.name || "?"} is missing name/description/inputSchema`);
-              }
-            }
-            console.log(`ok — v${version}, ${tools.length} tools: ${tools.map(t => t.name).join(", ")}`);
+            const tools = (msgs.find((m) => m.id === 2) || {}).result?.tools;
+            if (!Array.isArray(tools) || tools.length < 8) throw new Error("tools/list returned fewer than 8 tools");
+            for (const t of tools) if (!t.name || !t.description || !t.inputSchema) throw new Error(`tool ${t.name || "?"} is missing name/description/inputSchema`);
+
+            const call = (msgs.find((m) => m.id === 3) || {}).result;
+            if (!call || call.isError) throw new Error("find_art_events failed");
+            const data = JSON.parse(call.content[0].text);
+            if (!Array.isArray(data.events)) throw new Error("find_art_events returned no events array");
+
+            console.log(`ok — server v${init.result.serverInfo.version}, ${tools.length} tools: ${tools.map((t) => t.name).join(", ")}; ${data.count} upcoming events`);
           '
+
+      - name: Validate server.json
+        run: |
+          pip install --quiet jsonschema
+          python3 -c "import json, urllib.request, jsonschema; s = json.load(open('server.json')); jsonschema.validate(s, json.load(urllib.request.urlopen(s['\$schema']))); print('server.json valid')"

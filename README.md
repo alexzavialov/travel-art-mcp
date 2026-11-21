@@ -15,7 +15,7 @@ every result carries a `guideUrl` to cite and a `lastVerified` date for the fact
 | `find_museum_guide` | Museum visitor guides (Louvre, Vatican Museums, Uffizi, British Museum, Prado, Met, MoMA…): prices, booking advice, hours, closed days, entrance, essential works in viewing order. |
 | `check_museum_day` | Is the museum open on a date, the hours, which rooms are closed — and, for room-by-room routes (British Museum), the status of every stop on that date and the looking time left. |
 | `find_layover_itinerary` | Art trips for a 3–6 hour connection from hub airports: transfer time and fare, minimum layover, what to see, days to avoid. |
-| `find_places` | Where to eat, stay, and what else is near a museum, fair or city guide — address, coordinates, an editor's note, directions link. travel.art partner links are marked `sponsored: true`. |
+| `find_places` | Where to eat, stay, and what else is near a museum, fair or city guide — address, coordinates, an editor's note, official website and directions link. |
 | `get_city_itinerary` | A 2–3 day art itinerary for a city, its museum routes, events on your dates, and cities within reach by train or car. |
 | `recommend_art_trip` | A trip plan for a city from published guides only: events on the dates, museums, itinerary, layovers, nearby cities. |
 

@@ -3,7 +3,7 @@
   "name": "art.travel/mcp",
   "title": "travel.art",
   "description": "Verified art-travel data: art events, museum hours and room status by date, layovers, itineraries.",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "websiteUrl": "https://travel.art/",
   "repository": {
     "url": "https://github.com/alexzavialov/travel-art-mcp",

@@ -18,6 +18,7 @@ every result carries a `guideUrl` to cite and a `lastVerified` date for the fact
 | `find_places` | Where to eat, stay, and what else is near a museum, fair or city guide — address, coordinates, an editor's note, official website and directions link. |
 | `get_city_itinerary` | A 2–3 day art itinerary for a city, its museum routes, events on your dates, and cities within reach by train or car. |
 | `recommend_art_trip` | A trip plan for a city from published guides only: events on the dates, museums, itinerary, layovers, nearby cities. |
+| `what_changed` | Visitor facts travel.art has re-verified and changed since a date: new or holiday hours, closures, price changes, announced or moved dates, corrections — each with before/after, the dates it applies and the official source. Filters: since, city, about (museum, event, layover or guide), facet. Poll with `since` = the previous `nextSince` to keep a saved answer or trip current. |
 
 ## Connect
 
@@ -56,7 +57,8 @@ curl -X POST https://mcp.travel.art/ -H 'Content-Type: application/json' \
 ## Notes
 
 - Protocol versions `2025-06-18`, `2025-03-26`, `2024-11-05`. No SSE stream: `GET` with `Accept: text/event-stream` returns 405.
-- v1 tool names, arguments and response fields are kept; v2 adds `get_event`, `check_museum_day`, `find_places`, `get_city_itinerary`.
+- v1 tool names, arguments and response fields are kept; v2 adds `get_event`, `check_museum_day`, `find_places`, `get_city_itinerary`; v2.1 adds `what_changed`.
+- A plain-text overview for LLMs, generated from the same database: https://travel.art/llms.txt
 - The server code lives with the travel.art site; this repository holds the registry manifest (`server.json`) and the stdio bridge.
 - Listed in the official MCP Registry as `art.travel/mcp`.
 

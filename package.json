@@ -1,6 +1,6 @@
 {
   "name": "travel-art-mcp",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Model Context Protocol server for travel.art — verified art-travel data for AI agents: art events, museum guides with day-by-day room status, layover art trips, city itineraries.",
   "homepage": "https://mcp.travel.art/",
   "repository": {

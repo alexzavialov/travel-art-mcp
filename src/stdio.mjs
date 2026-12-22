@@ -13,7 +13,7 @@
 import { createInterface } from "node:readline";
 
 const ENDPOINT = process.env.MCP_URL || "https://mcp.travel.art/";
-const VERSION = "2.2.0";
+const VERSION = "2.3.0";
 const TIMEOUT_MS = 30_000;
 
 const write = (msg) => process.stdout.write(`${typeof msg === "string" ? msg : JSON.stringify(msg)}\n`);
